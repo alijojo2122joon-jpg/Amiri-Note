@@ -1,0 +1,37 @@
+name: Capture Amiri Note test-device screenshots
+on:
+  push:
+    branches: [screenshots-1.1-preparation]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AmiriNote-debug-apk
+          run-id: 37111357565
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Enable KVM
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod a+rw /dev/kvm; fi
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/capture-demo-screens.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AmiriNote-test-device-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
